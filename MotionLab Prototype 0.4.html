@@ -1,0 +1,671 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MotionLab 0.4</title>
+
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/nerdamer.core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Algebra.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Calculus.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 22px;
+    background: #0b1220;
+    color: #edf3ff;
+    font-family: Arial, sans-serif;
+}
+
+main { max-width: 1050px; margin: auto; }
+
+h1 { margin-bottom: 5px; font-size: 32px; }
+
+h2 { font-size: 20px; }
+
+.subtitle {
+    color: #9fb0c9;
+    margin-bottom: 24px;
+}
+
+.panel {
+    background: #121d30;
+    border: 1px solid #2a3b55;
+    border-radius: 14px;
+    padding: 19px;
+    margin-bottom: 18px;
+}
+
+label {
+    display: block;
+    color: #9fb0c9;
+    font-size: 13px;
+    margin-bottom: 7px;
+}
+
+input, button {
+    padding: 11px;
+    border-radius: 8px;
+    border: 1px solid #2a3b55;
+    background: #17253b;
+    color: white;
+    font-size: 15px;
+}
+
+input[type="text"], input[type="number"] { width: 100%; }
+
+button {
+    cursor: pointer;
+    background: #1d4b7d;
+}
+
+button:hover { background: #28639e; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+.controls {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.examples {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+
+.examples button {
+    font-size: 13px;
+    padding: 7px 10px;
+}
+
+.formulas, .readouts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.readouts.four { grid-template-columns: repeat(4, 1fr); }
+
+.metric {
+    background: #17253b;
+    border-radius: 10px;
+    padding: 14px;
+    min-width: 0;
+}
+
+.metric-label {
+    color: #9fb0c9;
+    font-size: 13px;
+}
+
+.formula {
+    font-size: 17px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+    margin-top: 7px;
+}
+
+.value {
+    font-size: 22px;
+    font-weight: bold;
+    margin-top: 7px;
+    overflow-wrap: anywhere;
+}
+
+.slider-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.slider-row input {
+    flex: 1;
+    padding: 0;
+}
+
+.graph {
+    background: #17253b;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 13px;
+}
+
+.graph-title {
+    color: #c5d5eb;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+canvas {
+    width: 100%;
+    height: 160px;
+    display: block;
+}
+
+#status, #sensorStatus {
+    color: #ffbd69;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+.sensor-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 15px 0;
+}
+
+.sensor-value { color: #65a8ff; }
+
+.note {
+    color: #9fb0c9;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+@media(max-width:700px) {
+    body { padding: 12px; }
+
+    .controls { grid-template-columns: 1fr 1fr; }
+    .wide { grid-column: 1 / -1; }
+
+    .formulas { grid-template-columns: 1fr; }
+    .readouts.four { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<h1>MotionLab</h1>
+<div class="subtitle">
+Interactive Mathematical and Experimental Motion Laboratory · 0.4
+</div>
+
+<!-- MATHEMATICAL LABORATORY -->
+
+<section class="panel">
+<h2>Mathematical Laboratory</h2>
+
+<div class="controls">
+    <div class="wide">
+        <label>Position Function x(t)</label>
+        <input id="expression" type="text" value="t^2">
+    </div>
+
+    <div>
+        <label>Start Time</label>
+        <input id="start" type="number" value="0" step="any">
+    </div>
+
+    <div>
+        <label>End Time</label>
+        <input id="end" type="number" value="10" step="any">
+    </div>
+
+    <button id="calculate">Calculate</button>
+</div>
+
+<div class="examples">
+    <button data-expression="t^2">t²</button>
+    <button data-expression="3*t+5">3t + 5</button>
+    <button data-expression="sin(t)">sin(t)</button>
+    <button data-expression="2*t^3-4*t">2t³ - 4t</button>
+</div>
+
+<div id="status"></div>
+</section>
+
+<section class="panel">
+<h2>Mathematical Results</h2>
+
+<div class="formulas">
+    <div class="metric">
+        <div class="metric-label">Position</div>
+        <div class="formula" id="positionFormula">x(t) = t²</div>
+    </div>
+
+    <div class="metric">
+        <div class="metric-label">Velocity · First Derivative</div>
+        <div class="formula" id="velocityFormula">v(t) = 2t</div>
+    </div>
+
+    <div class="metric">
+        <div class="metric-label">Acceleration · Second Derivative</div>
+        <div class="formula" id="accelerationFormula">a(t) = 2</div>
+    </div>
+</div>
+</section>
+
+<section class="panel">
+<h2>Explore Motion Through Time</h2>
+
+<div class="slider-row">
+    <span id="minTime">0</span>
+    <input id="timeSlider" type="range"
+           min="0" max="10" step="0.01" value="5">
+    <span id="maxTime">10</span>
+</div>
+
+<div class="readouts four" style="margin-top:16px">
+    <div class="metric">
+        <div class="metric-label">Time</div>
+        <div class="value" id="timeValue">5 s</div>
+    </div>
+
+    <div class="metric">
+        <div class="metric-label">Position</div>
+        <div class="value" id="positionValue">25</div>
+    </div>
+
+    <div class="metric">
+        <div class="metric-label">Velocity</div>
+        <div class="value" id="velocityValue">10</div>
+    </div>
+
+    <div class="metric">
+        <div class="metric-label">Acceleration</div>
+        <div class="value" id="accelerationValue">2</div>
+    </div>
+</div>
+</section>
+
+<section class="panel">
+<h2>Mathematical Motion Graphs</h2>
+
+<div class="graph">
+    <div class="graph-title">Position x(t)</div>
+    <canvas id="positionGraph"></canvas>
+</div>
+
+<div class="graph">
+    <div class="graph-title">Velocity v(t)</div>
+    <canvas id="velocityGraph"></canvas>
+</div>
+
+<div class="graph">
+    <div class="graph-title">Acceleration a(t)</div>
+    <canvas id="accelerationGraph"></canvas>
+</div>
+
+<p class="note">
+Each graph has an independent vertical scale because
+position, velocity and acceleration have different units.
+</p>
+</section>
+
+<!-- REAL MOTION TRACKING -->
+
+<section class="panel">
+<h2>Real Motion Tracking</h2>
+
+<p class="note">
+Use your smartphone's motion sensors to measure real movement.
+Place the phone securely and press Start Sensor.
+</p>
+
+<div class="sensor-buttons">
+    <button id="startSensor">Start Sensor</button>
+    <button id="stopSensor" disabled>Stop Sensor</button>
+</div>
+
+<div id="sensorStatus">Sensor is currently inactive.</div>
+
+<div class="readouts" style="margin-top:15px">
+    <div class="metric">
+        <div class="metric-label">X-axis</div>
+        <div class="value sensor-value" id="sensorX">--</div>
+        <small>m/s²</small>
+    </div>
+
+    <div class="metric">
+        <div class="metric-label">Y-axis</div>
+        <div class="value sensor-value" id="sensorY">--</div>
+        <small>m/s²</small>
+    </div>
+
+    <div class="metric">
+        <div class="metric-label">Z-axis</div>
+        <div class="value sensor-value" id="sensorZ">--</div>
+        <small>m/s²</small>
+    </div>
+</div>
+
+<div class="metric" style="margin-top:13px">
+    <div class="metric-label">Measurement type</div>
+    <div id="sensorType" class="value" style="font-size:15px">
+        Not connected
+    </div>
+</div>
+
+<p class="note">
+The browser may provide acceleration without gravity, or acceleration
+including gravity. The measurement type is displayed above.
+Missing sensor axes are shown as unavailable.
+</p>
+</section>
+
+<footer class="note">
+MotionLab 0.4 · Mathematics + Experimental Motion
+</footer>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// MATHEMATICAL LABORATORY
+
+let functions = {};
+let range = {start:0, end:10};
+let selectedTime = 5;
+
+function formatNumber(n) {
+    if (!Number.isFinite(n)) return "Undefined";
+    if (Math.abs(n) < 1e-9) n = 0;
+    return Number(n.toPrecision(6)).toString();
+}
+
+function compileFunction(expression) {
+    return t => Number(
+        nerdamer(expression).evaluate({t:t}).text()
+    );
+}
+
+function drawGraph(canvasId, fn, color) {
+    const canvas = $(canvasId);
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+
+    canvas.width = Math.max(1, Math.round(rect.width*dpr));
+    canvas.height = Math.max(1, Math.round(rect.height*dpr));
+
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr,dpr);
+
+    const w=rect.width, h=rect.height;
+    const left=48, right=12, top=10, bottom=23;
+    const pw=w-left-right, ph=h-top-bottom;
+
+    const samples=[];
+
+    for(let i=0;i<=200;i++) {
+        const t=range.start+
+            (range.end-range.start)*i/200;
+
+        let y;
+        try { y=fn(t); } catch { y=NaN; }
+
+        if(Number.isFinite(y)) samples.push({t,y});
+    }
+
+    if(!samples.length) {
+        ctx.fillStyle="#ffbd69";
+        ctx.fillText("Cannot plot this function.",12,25);
+        return;
+    }
+
+    let minY=Math.min(...samples.map(p=>p.y));
+    let maxY=Math.max(...samples.map(p=>p.y));
+
+    if(minY===maxY) { minY-=1; maxY+=1; }
+
+    const padding=(maxY-minY)*0.12;
+    minY-=padding;
+    maxY+=padding;
+
+    const X=t=>left+(t-range.start)/
+        (range.end-range.start)*pw;
+
+    const Y=y=>top+(maxY-y)/(maxY-minY)*ph;
+
+    ctx.font="11px Arial";
+    ctx.strokeStyle="#2a3b55";
+    ctx.fillStyle="#9fb0c9";
+
+    for(let i=0;i<=4;i++) {
+        const y=top+ph*i/4;
+
+        ctx.beginPath();
+        ctx.moveTo(left,y);
+        ctx.lineTo(w-right,y);
+        ctx.stroke();
+
+        ctx.fillText(
+            formatNumber(maxY-(maxY-minY)*i/4),
+            3,y+4
+        );
+    }
+
+    ctx.fillText(formatNumber(range.start),left,h-5);
+    ctx.fillText(formatNumber(range.end),w-right-25,h-5);
+
+    ctx.strokeStyle=color;
+    ctx.lineWidth=2.2;
+    ctx.beginPath();
+
+    samples.forEach((p,i)=>{
+        if(i===0) ctx.moveTo(X(p.t),Y(p.y));
+        else ctx.lineTo(X(p.t),Y(p.y));
+    });
+
+    ctx.stroke();
+
+    let current;
+    try { current=fn(selectedTime); } catch { current=NaN; }
+
+    if(Number.isFinite(current)) {
+        const x=X(selectedTime);
+        const y=Y(current);
+
+        ctx.setLineDash([4,4]);
+        ctx.strokeStyle="#dce8fa";
+        ctx.beginPath();
+        ctx.moveTo(x,top);
+        ctx.lineTo(x,top+ph);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle=color;
+        ctx.beginPath();
+        ctx.arc(x,y,5,0,Math.PI*2);
+        ctx.fill();
+
+        ctx.strokeStyle="white";
+        ctx.stroke();
+    }
+}
+
+function drawAllGraphs() {
+    drawGraph("positionGraph",functions.x,"#65a8ff");
+    drawGraph("velocityGraph",functions.v,"#56d6a0");
+    drawGraph("accelerationGraph",functions.a,"#ffbd69");
+}
+
+function updateValues() {
+    $("timeValue").textContent=formatNumber(selectedTime)+" s";
+    $("positionValue").textContent=formatNumber(functions.x(selectedTime));
+    $("velocityValue").textContent=formatNumber(functions.v(selectedTime));
+    $("accelerationValue").textContent=formatNumber(functions.a(selectedTime));
+
+    drawAllGraphs();
+}
+
+function calculate() {
+    const raw=$("expression").value.trim();
+    const start=Number($("start").value);
+    const end=Number($("end").value);
+
+    $("status").textContent="";
+
+    if(!raw) {
+        $("status").textContent="Enter a position function.";
+        return;
+    }
+
+    if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end) {
+        $("status").textContent="End time must be greater than start time.";
+        return;
+    }
+
+    try {
+        const xExpression=nerdamer(raw).toString();
+        const vExpression=nerdamer.diff(raw,"t").toString();
+        const aExpression=nerdamer.diff(vExpression,"t").toString();
+
+        const x=compileFunction(xExpression);
+        const v=compileFunction(vExpression);
+        const a=compileFunction(aExpression);
+
+        [start,(start+end)/2,end].forEach(t=>{
+            x(t); v(t); a(t);
+        });
+
+        functions={x,v,a};
+        range={start,end};
+
+        $("positionFormula").textContent="x(t) = "+xExpression;
+        $("velocityFormula").textContent="v(t) = "+vExpression;
+        $("accelerationFormula").textContent="a(t) = "+aExpression;
+
+        $("timeSlider").min=start;
+        $("timeSlider").max=end;
+        $("timeSlider").step=(end-start)/1000;
+
+        selectedTime=Math.min(end,Math.max(start,selectedTime));
+        $("timeSlider").value=selectedTime;
+
+        $("minTime").textContent=formatNumber(start);
+        $("maxTime").textContent=formatNumber(end);
+
+        updateValues();
+
+    } catch(error) {
+        $("status").textContent=
+            "Invalid function. Use * for multiplication, e.g. 2*t.";
+    }
+}
+
+$("calculate").addEventListener("click",calculate);
+
+$("timeSlider").addEventListener("input",event=>{
+    selectedTime=Number(event.target.value);
+    updateValues();
+});
+
+document.querySelectorAll("[data-expression]").forEach(button=>{
+    button.addEventListener("click",()=>{
+        $("expression").value=button.dataset.expression;
+        calculate();
+    });
+});
+
+window.addEventListener("resize",()=>{
+    if(functions.x) drawAllGraphs();
+});
+
+// REAL SMARTPHONE MOTION SENSOR
+
+let sensorActive=false;
+let sensorMeasurementType="";
+
+function handleMotion(event) {
+    if(!sensorActive) return;
+
+    let acceleration=event.acceleration;
+
+    if(
+        acceleration &&
+        (acceleration.x!==null ||
+         acceleration.y!==null ||
+         acceleration.z!==null)
+    ) {
+        sensorMeasurementType="Acceleration without gravity";
+    } else {
+        acceleration=event.accelerationIncludingGravity;
+        sensorMeasurementType="Acceleration including gravity";
+    }
+
+    if(!acceleration) {
+        $("sensorStatus").textContent=
+            "No acceleration data received.";
+        return;
+    }
+
+    $("sensorType").textContent=sensorMeasurementType;
+
+    $("sensorX").textContent=
+        acceleration.x===null ? "--" :
+        acceleration.x.toFixed(2);
+
+    $("sensorY").textContent=
+        acceleration.y===null ? "--" :
+        acceleration.y.toFixed(2);
+
+    $("sensorZ").textContent=
+        acceleration.z===null ? "--" :
+        acceleration.z.toFixed(2);
+
+    $("sensorStatus").textContent=
+        "Sensor active · Receiving measurements";
+}
+
+$("startSensor").addEventListener("click",async()=>{
+    if(!("DeviceMotionEvent" in window)) {
+        $("sensorStatus").textContent=
+            "This browser does not support motion sensors.";
+        return;
+    }
+
+    try {
+        if(typeof DeviceMotionEvent.requestPermission==="function") {
+            const permission=
+                await DeviceMotionEvent.requestPermission();
+
+            if(permission!=="granted") {
+                $("sensorStatus").textContent=
+                    "Motion sensor permission was not granted.";
+                return;
+            }
+        }
+
+        sensorActive=true;
+
+        window.addEventListener("devicemotion",handleMotion);
+
+        $("startSensor").disabled=true;
+        $("stopSensor").disabled=false;
+
+        $("sensorStatus").textContent=
+            "Waiting for sensor measurements...";
+
+    } catch(error) {
+        $("sensorStatus").textContent=
+            "Could not activate sensor: "+error.message;
+    }
+});
+
+$("stopSensor").addEventListener("click",()=>{
+    sensorActive=false;
+
+    window.removeEventListener("devicemotion",handleMotion);
+
+    $("startSensor").disabled=false;
+    $("stopSensor").disabled=true;
+
+    $("sensorStatus").textContent="Sensor stopped.";
+});
+
+calculate();
+</script>
+
+</body>
+</html>
